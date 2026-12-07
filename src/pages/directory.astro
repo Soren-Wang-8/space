@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
+---
+
+<BaseLayout
+  title="Index, Soren Wang"
+  description="Four quiet rooms, always open directly."
+  currentPath="/directory"
+>
+  <section class="room-header">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">Index</h1>
+      <p class="room-header__lead">
+        Four quiet rooms, always open directly.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <ul class="index-list">
+        <li class="index-row">
+          <a class="index-row__link" href={withBase('/life')}>
+            <span class="index-row__name">Life</span>
+            <span class="index-row__desc">Photographs, quiet albums, and dated notes from daily light.</span>
+          </a>
+        </li>
+        <li class="index-row">
+          <a class="index-row__link" href={withBase('/project')}>
+            <span class="index-row__name">Project</span>
+            <span class="index-row__desc">Studies, experiments, measured findings, and afterthoughts.</span>
+          </a>
+        </li>
+        <li class="index-row">
+          <a class="index-row__link" href={withBase('/archive')}>
+            <span class="index-row__name">Archive</span>
+            <span class="index-row__desc">Notes, thoughts, excerpts, links, and small pieces of code by month.</span>
+          </a>
+        </li>
+        <li class="index-row">
+          <a class="index-row__link" href={withBase('/private')}>
+            <span class="index-row__name">Private</span>
+            <span class="index-row__desc">A closed room kept apart for personal records.</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

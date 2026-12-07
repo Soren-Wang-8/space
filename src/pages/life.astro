@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDayMonthYear } from '../lib/format-date';
+import { withBase } from '../lib/paths';
+
+const lifeEntries = (await getCollection('life')).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date)
+);
+const albums = Array.from(new Set(lifeEntries.map((e) => e.data.album)));
+---
+
+<BaseLayout
+  title="Life, Soren Wang"
+  description="Photographs, quiet albums, and dated notes from daily light."
+  currentPath="/life"
+  showLifeCredits={true}
+>
+  <section class="room-header">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">Life</h1>
+      <p class="room-header__lead">
+        Photographs, quiet albums, and dated notes kept in sequence.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container" data-filter-group>
+      <div class="filter-bar" role="tablist" aria-label="Filter albums">
+        <button class="tab-btn" type="button" role="tab" aria-selected="true" data-filter="all">All albums</button>
+        {albums.map((album) => (
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter={album}>{album}</button>
+        ))}
+      </div>
+
+      <ul class="life-gallery">
+        {lifeEntries.map((entry, idx) => (
+          <li class="life-card" data-item-kind={entry.data.album}>
+            <figure
+              class="life-plate"
+              data-slot={entry.data.slot}
+              data-alt={entry.data.imageAlt}
+            >
+              <img
+                src={withBase(entry.data.image)}
+                width={entry.data.imageWidth}
+                height={entry.data.imageHeight}
+                alt={entry.data.imageAlt}
+                fetchpriority={idx === 0 ? 'high' : undefined}
+                loading={idx === 0 ? undefined : 'lazy'}
+              />
+            </figure>
+            <div class="life-card__meta">
+              <time class="life-card__date" datetime={entry.data.date}>
+                {formatDayMonthYear(entry.data.date)}
+              </time>
+              <span>{entry.data.album}, {entry.data.location}</span>
+            </div>
+            <h2 class="life-card__title">{entry.data.title}</h2>
+            <p class="life-card__caption">{entry.data.caption}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
+---
+
+<BaseLayout
+  title="Sky, Soren Wang"
+  description="Beyond the door: four quiet points across the morning sky leading to Life, Project, Archive, and Private."
+  currentPath="/sky"
+  floatingNav={true}
+  showFooter={false}
+  preloadDirectory={true}
+>
+  <section class="sky-portal" id="sky" aria-labelledby="sky-heading">
+    <div
+      class="sky-portal__frame"
+      data-slot="sky-portal"
+      data-alt="Bright morning sky holding a sunlit white cloud, an ascending contrail, a faint daytime crescent moon, and a floating ivory doorway"
+    >
+      <img
+        src={withBase('/images/sky-portal.jpg?v=4')}
+        width="1376"
+        height="768"
+        alt="Bright morning sky holding a sunlit white cloud, an ascending distant airplane contrail, a faint daytime crescent moon, and a minimalist ivory doorway emerging gently from warm morning cloud mist"
+        fetchpriority="high"
+      />
+    </div>
+    <div class="sky-portal__veil" aria-hidden="true"></div>
+
+    <div class="sky-stage__pins" role="navigation" aria-label="Four spaces">
+      <a class="sky-pin sky-pin--life" href={withBase('/life')}>Life</a>
+      <a class="sky-pin sky-pin--project" href={withBase('/project')}>Project</a>
+      <a class="sky-pin sky-pin--archive" href={withBase('/archive')}>Archive</a>
+      <a class="sky-pin sky-pin--private" href={withBase('/private')}>Private</a>
+    </div>
+
+    <div class="container sky-portal__overlay">
+      <h1 class="sky-portal__whisper" id="sky-heading">Beyond the door</h1>
+      <div class="sky-portal__foot">
+        <a class="sky-portal__index-cue" href={withBase('/directory')} data-portal-trigger>Index</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

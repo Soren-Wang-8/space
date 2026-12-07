@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
+---
+
+<BaseLayout currentPath="/" floatingNav={true} showFooter={false} preloadSky={true}>
+  <section class="cover" aria-label="Cover">
+    <div
+      class="cover__media"
+      data-slot="cover-door"
+      data-alt="Minimalist pale plaster wall with an open sunlit limestone doorway on the right revealing clear morning sky"
+    >
+      <img
+        src={withBase('/images/cover-door.jpg?v=2')}
+        width="1376"
+        height="768"
+        alt="Minimalist pale plaster wall and an open limestone doorway on the right revealing clear morning sky"
+        fetchpriority="high"
+      />
+    </div>
+    <div class="cover__scrim" aria-hidden="true"></div>
+    <div class="cover__portal-veil" aria-hidden="true"></div>
+
+    <div class="container cover__content">
+      <div class="cover__text">
+        <h1 class="cover__title">SOREN WANG</h1>
+        <p class="cover__tagline">Somewhere ahead.</p>
+        <div class="cover__actions">
+          <a
+            class="cover__down"
+            href={withBase('/sky')}
+            aria-label="Step through the door into the sky"
+            data-portal-trigger
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="m18 13-6 6-6-6" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

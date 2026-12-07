@@ -1,0 +1,232 @@
+---
+import '@fontsource/marcellus/400.css';
+import '@fontsource/hanken-grotesk/400.css';
+import '@fontsource/hanken-grotesk/500.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '../styles/page.css';
+import Footer from '../components/Footer.astro';
+import { withBase } from '../lib/paths';
+
+interface Props {
+  title?: string;
+  description?: string;
+  currentPath?: string;
+  floatingNav?: boolean;
+  showFooter?: boolean;
+  showLifeCredits?: boolean;
+  preloadSky?: boolean;
+  preloadDirectory?: boolean;
+}
+
+const {
+  title = 'Soren Wang, Somewhere ahead.',
+  description = 'A quiet personal digital space holding life photography, research studies, a monthly archive, and a private room.',
+  currentPath = '/',
+  floatingNav = false,
+  showFooter = true,
+  showLifeCredits = false,
+  preloadSky = false,
+  preloadDirectory = false,
+} = Astro.props;
+
+const navLinks = [
+  { href: withBase('/sky'), label: 'Sky', match: '/sky' },
+  { href: withBase('/life'), label: 'Life', match: '/life' },
+  { href: withBase('/project'), label: 'Project', match: '/project' },
+  { href: withBase('/archive'), label: 'Archive', match: '/archive' },
+  { href: withBase('/private'), label: 'Private', match: '/private' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {preloadSky && (
+      <>
+        <link rel="prefetch" href={withBase('/sky/')} />
+        <link rel="prefetch" href={withBase('/images/sky-portal.jpg?v=4')} as="image" />
+      </>
+    )}
+    {preloadDirectory && <link rel="prefetch" href={withBase('/directory/')} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class:list={['site-nav', floatingNav && 'site-nav--floating']} data-site-nav>
+      <div class="container site-nav__inner">
+        <a class="site-nav__brand" href={withBase('/')} aria-label="Soren Wang home">Soren Wang</a>
+
+        <nav aria-label="Index">
+          <ul class="site-nav__links">
+            {navLinks.map((item) => (
+              <li>
+                <a
+                  class="site-nav__link"
+                  href={item.href}
+                  aria-current={currentPath === item.match ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <button
+            class="site-nav__menu-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-index-drawer"
+            data-menu-toggle
+          >
+            Index
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="site-nav__drawer" id="mobile-index-drawer" hidden data-menu-drawer>
+      <div class="container">
+        <ul class="site-nav__drawer-list">
+          {navLinks.map((item) => (
+            <li><a class="site-nav__drawer-link" href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    {showFooter && <Footer showLifeCredits={showLifeCredits} />}
+
+    <script is:inline>
+      window.hallmarkSlots = (m) => {
+        for (const [k, v] of Object.entries(m)) {
+          const s = document.querySelector(`[data-slot="${k}"]`);
+          if (!s) continue;
+          const im = new Image();
+          im.src = typeof v === 'string' ? v : v.src;
+          im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || '';
+          s.querySelectorAll(':scope > img').forEach((o) => o.remove());
+          s.prepend(im);
+        }
+      };
+      document.querySelectorAll('[data-slot] img').forEach((i) => {
+        if (i.complete && !i.naturalWidth) i.remove();
+        else i.addEventListener('error', () => i.remove(), { once: true });
+      });
+
+      /* Transparent floating nav transitions to solid paper once scrolled past full-bleed screens */
+      const nav = document.querySelector('[data-site-nav]');
+      const skySection = document.getElementById('sky');
+      const menuBtn = document.querySelector('[data-menu-toggle]');
+      const drawer = document.querySelector('[data-menu-drawer]');
+
+      const syncNavSurface = () => {
+        if (!nav || !nav.classList.contains('site-nav--floating')) return;
+        const drawerOpen = drawer && !drawer.hidden;
+        const threshold = skySection
+          ? skySection.offsetTop + skySection.offsetHeight - 96
+          : window.innerHeight * 0.85;
+        nav.classList.toggle('is-solid', Boolean(drawerOpen || window.scrollY > threshold));
+      };
+      syncNavSurface();
+      window.addEventListener('scroll', syncNavSurface, { passive: true });
+      window.addEventListener('resize', syncNavSurface, { passive: true });
+
+      if (menuBtn && drawer) {
+        menuBtn.addEventListener('click', () => {
+          const open = menuBtn.getAttribute('aria-expanded') === 'true';
+          menuBtn.setAttribute('aria-expanded', String(!open));
+          drawer.hidden = open;
+          syncNavSurface();
+        });
+        drawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => {
+            menuBtn.setAttribute('aria-expanded', 'false');
+            drawer.hidden = true;
+            syncNavSurface();
+          });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !drawer.hidden) {
+            menuBtn.setAttribute('aria-expanded', 'false');
+            drawer.hidden = true;
+            syncNavSurface();
+            menuBtn.focus();
+          }
+        });
+      }
+
+      /* Threshold crossing transitions (Cover -> Sky and Sky -> Index) */
+      const portalHost = document.querySelector('.cover, .sky-portal');
+      const portalTrigger = document.querySelector('[data-portal-trigger]');
+      if (portalHost && portalTrigger) {
+        window.addEventListener('pageshow', () => {
+          portalHost.classList.remove('is-crossing');
+        });
+        portalTrigger.addEventListener('click', (e) => {
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          e.preventDefault();
+          if (portalHost.classList.contains('is-crossing')) return;
+          const dest = portalTrigger.getAttribute('href') || '/sky';
+          portalHost.classList.add('is-crossing');
+          window.setTimeout(() => {
+            window.location.assign(dest);
+          }, 360);
+        });
+      }
+
+      /* Accessible book-heading tablists */
+      document.querySelectorAll('[data-tabs]').forEach((group) => {
+        const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
+        const activate = (idx) => {
+          tabs.forEach((tab, i) => {
+            const active = i === idx;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+          });
+          panels.forEach((panel, i) => {
+            panel.hidden = i !== idx;
+          });
+        };
+        tabs.forEach((tab, i) => {
+          tab.addEventListener('click', () => activate(i));
+          tab.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              const next = (i + 1) % tabs.length;
+              activate(next);
+              tabs[next].focus();
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const prev = (i - 1 + tabs.length) % tabs.length;
+              activate(prev);
+              tabs[prev].focus();
+            }
+          });
+        });
+      });
+
+      /* Album and archive filters */
+      document.querySelectorAll('[data-filter-group]').forEach((root) => {
+        const buttons = Array.from(root.querySelectorAll('[data-filter]'));
+        const items = Array.from(root.querySelectorAll('[data-item-kind]'));
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.filter;
+            buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+            items.forEach((item) => {
+              item.hidden = target !== 'all' && item.dataset.itemKind !== target;
+            });
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

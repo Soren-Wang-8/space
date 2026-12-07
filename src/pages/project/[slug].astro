@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const studies = await getCollection('projects');
+  return studies.map((study) => ({
+    params: { slug: study.id },
+    props: { study },
+  }));
+}
+
+const { study } = Astro.props;
+---
+
+<BaseLayout
+  title={`${study.data.title}, Project`}
+  description={study.data.summary}
+  currentPath="/project"
+>
+  <section class="room-header">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">{study.data.title}</h1>
+      <p class="room-header__lead">{study.data.summary}</p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container study-detail">
+      <aside class="study-detail__meta">
+        <dl>
+          <div>
+            <dt>Year</dt>
+            <dd class="num">{study.data.year}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{study.data.status}</dd>
+          </div>
+        </dl>
+        <div>
+          <a class="text-link" href={withBase('/project')}>Return to all projects</a>
+        </div>
+      </aside>
+
+      <article class="study-detail__body">
+        <div class="study-block">
+          <h2 class="study-block__heading">Context</h2>
+          <p>{study.data.context}</p>
+        </div>
+        <div class="study-block">
+          <h2 class="study-block__heading">Research process</h2>
+          <p>{study.data.process}</p>
+        </div>
+        <div class="study-block">
+          <h2 class="study-block__heading">Experimental results</h2>
+          <p>{study.data.results}</p>
+        </div>
+        <div class="study-block">
+          <h2 class="study-block__heading">Reflection</h2>
+          <p>{study.data.reflection}</p>
+        </div>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

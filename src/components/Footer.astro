@@ -1,0 +1,31 @@
+---
+import { withBase } from '../lib/paths';
+
+interface Props {
+  showLifeCredits?: boolean;
+}
+
+const { showLifeCredits = false } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand">
+      <p class="site-footer__wordmark">Soren Wang</p>
+      <p class="site-footer__note">Somewhere ahead.</p>
+    </div>
+    <ul class="site-footer__nav" aria-label="Spaces">
+      <li><a class="site-footer__link" href={withBase('/sky')}>Sky</a></li>
+      <li><a class="site-footer__link" href={withBase('/directory')}>Index</a></li>
+      <li><a class="site-footer__link" href={withBase('/life')}>Life</a></li>
+      <li><a class="site-footer__link" href={withBase('/project')}>Project</a></li>
+      <li><a class="site-footer__link" href={withBase('/archive')}>Archive</a></li>
+      <li><a class="site-footer__link" href={withBase('/private')}>Private</a></li>
+    </ul>
+    {showLifeCredits && (
+      <p class="site-footer__credits" data-credits>
+        Photographs: <a href="https://commons.wikimedia.org/wiki/File:Morro_Jable_(Fuerteventura,_Spain),_Strand_--_2025_--_2487.jpg">Dietmar Rabich</a> (CC BY-SA 4.0), <a href="https://commons.wikimedia.org/wiki/File:Cumulus_clouds_as_seen_from_an_airplane.JPG">Jakec</a> (CC BY-SA 3.0), <a href="https://commons.wikimedia.org/wiki/File:Part_of_ramp_at_Brastad_SK8,_the_new_skatepark_in_Lysekil_Municipality.jpg">W.carter</a> (CC BY-SA 4.0), <a href="https://commons.wikimedia.org/wiki/File:Desna_river_Vinn_meadow_2016_G9.jpg">George Chernilevsky</a> (Public domain), <a href="https://commons.wikimedia.org/wiki/File:Polygonal_sandstone_and_limestone_wall.jpg">Joselodos</a> (CC0), Wikimedia Commons.
+      </p>
+    )}
+  </div>
+</footer>

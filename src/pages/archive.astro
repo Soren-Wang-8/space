@@ -1,0 +1,62 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatMonthYear } from '../lib/format-date';
+
+const archiveEntries = (await getCollection('archive')).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date)
+);
+
+const kinds = ['Note', 'Thought', 'Excerpt', 'Link', 'Code'];
+---
+
+<BaseLayout
+  title="Archive, Soren Wang"
+  description="Personal notes, thoughts, excerpts, links, and code snippets ordered by month."
+  currentPath="/archive"
+>
+  <section class="room-header">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">Archive</h1>
+      <p class="room-header__lead">
+        Notes, thoughts, excerpts, links, and small pieces of code ordered by month.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container" data-filter-group>
+      <div class="filter-bar" role="tablist" aria-label="Filter archive by kind">
+        <button class="tab-btn" type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+        {kinds.map((kind) => (
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter={kind}>{kind}</button>
+        ))}
+      </div>
+
+      <ul class="archive-ledger">
+        {archiveEntries.map((item) => (
+          <li class="archive-entry" data-item-kind={item.data.kind}>
+            <time class="archive-entry__date" datetime={item.data.date}>
+              {formatMonthYear(item.data.date)}
+            </time>
+            <span class="archive-entry__kind">{item.data.kind}</span>
+            <div class="archive-entry__body">
+              <h2 class="archive-entry__title">{item.data.title}</h2>
+              <p class="archive-entry__summary">{item.data.summary}</p>
+              {item.data.code && (
+                <pre class="code-block"><code>{item.data.code.trim()}</code></pre>
+              )}
+              {item.data.url && (
+                <div>
+                  <a class="text-link" href={item.data.url} target="_blank" rel="noopener noreferrer">
+                    Open reference
+                  </a>
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

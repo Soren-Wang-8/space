@@ -1,0 +1,72 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
+
+const projectEntries = (await getCollection('projects')).sort((a, b) =>
+  b.data.year.localeCompare(a.data.year)
+);
+const leadProject = projectEntries.find((p) => p.data.featured) ?? projectEntries[0];
+const leadTitle = leadProject.data.title;
+const otherProjects = projectEntries.filter((p) => p.id !== leadProject.id);
+---
+
+<BaseLayout
+  title="Project, Soren Wang"
+  description="Studies, experiments, measured findings, and reflections."
+  currentPath="/project"
+>
+  <section class="room-header">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">Project</h1>
+      <p class="room-header__lead">
+        Studies kept with their methods, measured findings, and quiet afterthoughts.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <article class="project-featured" data-tabs>
+        <div class="project-featured__intro">
+          <h2 class="project-featured__title">{leadTitle}</h2>
+          <p class="project-featured__meta">{leadProject.data.year}, {leadProject.data.status}</p>
+          <p class="project-featured__summary">{leadProject.data.summary}</p>
+          <div>
+            <a class="text-link" href={withBase(`/project/${leadProject.id}`)}>Read full study</a>
+          </div>
+        </div>
+
+        <div class="project-featured__stages">
+          <div class="tabs" role="tablist" aria-label="Study stages">
+            <button class="tab-btn" type="button" role="tab" id="tab-process" aria-selected="true" aria-controls="panel-process">Process</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-results" aria-selected="false" aria-controls="panel-results" tabindex="-1">Results</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-reflection" aria-selected="false" aria-controls="panel-reflection" tabindex="-1">Reflection</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-process" aria-labelledby="tab-process">
+            <p>{leadProject.data.process}</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-results" aria-labelledby="tab-results" hidden>
+            <p>{leadProject.data.results}</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-reflection" aria-labelledby="tab-reflection" hidden>
+            <p>{leadProject.data.reflection}</p>
+          </div>
+        </div>
+      </article>
+
+      <ul class="index-list">
+        {otherProjects.map((study) => (
+          <li class="index-row">
+            <a class="index-row__link index-row__link--three" href={withBase(`/project/${study.id}`)}>
+              <span class="index-row__name">{study.data.title}</span>
+              <span class="index-row__symbol">{study.data.year}, {study.data.status}</span>
+              <span class="index-row__desc">{study.data.summary}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

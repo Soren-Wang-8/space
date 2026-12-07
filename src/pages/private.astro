@@ -1,0 +1,185 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { IS_STATIC_MIRROR, PRIMARY_SITE_URL } from '../lib/paths';
+---
+
+<BaseLayout
+  title="Private, Soren Wang"
+  description="A closed room kept apart for personal records."
+  currentPath="/private"
+>
+  <section class="room-header room-header--ivory">
+    <div class="container room-header__grid">
+      <h1 class="room-header__title">Private</h1>
+      <p class="room-header__lead">
+        Some notes are written only to be kept, not published.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--ivory">
+    <div class="container private-quiet">
+      <div class="private-quiet__inner">
+        <h2 class="private-quiet__statement">This door stays closed.</h2>
+        <p class="private-quiet__prose">
+          Personal letters, unfinished drafts, and family photographs rest behind a separate threshold. Nothing from that room is stored in these public pages.
+        </p>
+
+        {IS_STATIC_MIRROR ? (
+          <div class="private-quiet__door">
+            <a
+              class="private-quiet__enter"
+              href={`${PRIMARY_SITE_URL}/private/`}
+              rel="noopener noreferrer"
+            >
+              Open on primary site
+            </a>
+            <p class="private-quiet__note">
+              This public mirror holds open rooms only. The private threshold lives on the primary site.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div class="private-quiet__door">
+              <button
+                class="private-quiet__enter"
+                type="button"
+                aria-expanded="false"
+                aria-controls="private-unlock-panel"
+                data-private-enter
+              >
+                Enter
+              </button>
+              <p class="private-quiet__note" aria-live="polite" data-private-note></p>
+            </div>
+
+            <div class="private-unlock" id="private-unlock-panel" hidden>
+              <button class="btn btn--quiet private-unlock__passkey" type="button" data-passkey-unlock>
+                Use passkey
+              </button>
+
+              <form class="private-unlock__row" data-passphrase-unlock novalidate>
+                <label class="visually-hidden" for="private-passphrase-input">Passphrase</label>
+                <input
+                  class="vault-input"
+                  id="private-passphrase-input"
+                  name="passphrase"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Passphrase"
+                  required
+                />
+                <button class="vault-text-action" type="submit">Open</button>
+              </form>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {!IS_STATIC_MIRROR && (
+    <script is:inline>
+    (() => {
+      const enterBtn = document.querySelector('[data-private-enter]');
+      const panel = document.getElementById('private-unlock-panel');
+      const note = document.querySelector('[data-private-note]');
+      const passInput = document.getElementById('private-passphrase-input');
+      const passForm = document.querySelector('[data-passphrase-unlock]');
+      const passkeyBtn = document.querySelector('[data-passkey-unlock]');
+
+      const b64urlToBuf = (str) => {
+        const pad = '='.repeat((4 - (str.length % 4)) % 4);
+        const bin = atob((str + pad).replace(/-/g, '+').replace(/_/g, '/'));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      };
+      const bufToB64url = (buf) => {
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      };
+
+      if (enterBtn && panel) {
+        enterBtn.addEventListener('click', () => {
+          const open = enterBtn.getAttribute('aria-expanded') === 'true';
+          enterBtn.setAttribute('aria-expanded', String(!open));
+          panel.hidden = open;
+          if (!open && passInput) passInput.focus();
+        });
+      }
+
+      if (passForm && passInput && note) {
+        passForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const passphrase = passInput.value;
+          if (!passphrase) {
+            note.textContent = 'Enter your passphrase.';
+            passInput.focus();
+            return;
+          }
+          note.textContent = 'Checking...';
+          try {
+            const res = await fetch('/api/private/login', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ passphrase }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              note.textContent = data.error || 'Could not open.';
+              passInput.select();
+              return;
+            }
+            window.location.reload();
+          } catch {
+            note.textContent = 'Connection failed. Try again.';
+          }
+        });
+      }
+
+      if (passkeyBtn && note) {
+        passkeyBtn.addEventListener('click', async () => {
+          if (!window.PublicKeyCredential) {
+            note.textContent = 'Passkeys are unavailable here. Use your passphrase instead.';
+            return;
+          }
+          passkeyBtn.disabled = true;
+          note.textContent = 'Waiting for passkey...';
+          try {
+            const optRes = await fetch('/api/private/passkey/login-options', {
+              method: 'POST',
+              credentials: 'same-origin',
+            });
+            const opts = await optRes.json();
+            if (!optRes.ok) throw new Error(opts.error || 'Passkey unavailable.');
+            opts.challenge = b64urlToBuf(opts.challenge);
+            const assertion = await navigator.credentials.get({ publicKey: opts });
+            if (!assertion) throw new Error('Cancelled.');
+            const verRes = await fetch('/api/private/passkey/login-verify', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: assertion.id,
+                clientDataJSON: bufToB64url(assertion.response.clientDataJSON),
+                authenticatorData: bufToB64url(assertion.response.authenticatorData),
+                signature: bufToB64url(assertion.response.signature),
+              }),
+            });
+            const verData = await verRes.json();
+            if (!verRes.ok) throw new Error(verData.error || 'Passkey not recognized.');
+            window.location.reload();
+          } catch (err) {
+            note.textContent = err.message || 'Passkey cancelled.';
+            passkeyBtn.disabled = false;
+          }
+        });
+      }
+    })();
+  </script>
+  )}
+</BaseLayout>
